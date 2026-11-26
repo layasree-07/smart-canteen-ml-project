@@ -8,12 +8,15 @@ from src.model_training import train_models, save_bundle, load_saved_model
 from src.prediction import predict_orders, demand_category
 from src.waste_analytics import validate_waste, summarize_waste
 
-st.set_page_config(page_title="Smart Canteen", page_icon="???", layout="wide")
+st.set_page_config(page_title="Smart Canteen", layout="wide")
 st.markdown("""<style>
-.block-container{padding-top:1.5rem;max-width:1500px} [data-testid=stSidebar]{background:#f4f7f5}
+.block-container{padding-top:1.5rem;max-width:1500px} [data-testid="stSidebar"]{background:#f4f7f5 !important}
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"], [data-testid="stSidebar"] label, [data-testid="stSidebar"] p, [data-testid="stSidebar"] span, [data-testid="stSidebar"] small{color:#1f2933 !important}
+[data-testid="stSidebar"] [data-testid="stRadio"] label{color:#1f2933 !important}
+[data-testid="stSidebar"] hr{border-color:#cbd5d1 !important}
 .metric-card{background:#f1f7f3;border-radius:12px;padding:18px}
 </style>""", unsafe_allow_html=True)
-st.title("??? Smart Canteen")
+st.title("Smart Canteen")
 st.caption("Food demand forecasting and waste management")
 @st.cache_data(show_spinner="Loading and validating dataset…")
 def cached_load(): return load_data()
