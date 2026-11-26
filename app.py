@@ -128,8 +128,21 @@ elif page == "Demand Prediction":
         st.info(f"Demand category: **{cat}**. Category cutoffs use the 33rd and 67th percentiles of historical order counts. Use the estimate as a planning input; actual demand can vary.")
 elif page == "Waste Analytics":
     st.header("Waste Analytics")
-    st.warning("Demand data has no prepared, sold or wasted quantities. Upload independent waste records to view these analytics.")
-    upload=st.file_uploader("Waste records CSV",type="csv")
+    st.subheader("Illustrative example ? DEMO DATA")
+    st.warning("This example uses real order counts from train.csv but assumed quantities: prepared = 110% of orders, sold = orders, and the remainder = waste. These are demonstration assumptions, not measured canteen waste. The demo is kept separate from uploaded records.")
+    if data is not None:
+        demo=data.sort_values(["week","center_id","meal_id"]).tail(100).copy()
+        demo["prepared_quantity"]=(demo["num_orders"]*1.10).round().astype(int)
+        demo["sold_quantity"]=demo["num_orders"].astype(int)
+        demo["wasted_quantity"]=(demo["prepared_quantity"]-demo["sold_quantity"]).clip(lower=0)
+        demo_show=demo[["week","center_id","meal_id","num_orders","prepared_quantity","sold_quantity","wasted_quantity"]].rename(columns={"num_orders":"historical_orders"})
+        demo_stats=summarize_waste(demo_show.rename(columns={"historical_orders":"num_orders"}))
+        a,b,c,d=st.columns(4); a.metric("Demo prepared",f"{demo_stats['prepared']:,.0f}"); b.metric("Demo sold (assumed)",f"{demo_stats['sold']:,.0f}"); c.metric("Demo waste (assumed)",f"{demo_stats['wasted']:,.0f}"); d.metric("Demo waste rate",f"{demo_stats['waste_rate']:.1%}")
+        st.dataframe(demo_show,use_container_width=True)
+    st.divider()
+    st.subheader("Calculate actual waste from your records")
+    st.caption("Upload a CSV with prepared_quantity, sold_quantity and wasted_quantity. These uploaded values are validated and analyzed separately from the DEMO DATA above.")
+    upload=st.file_uploader("Upload actual waste records CSV",type="csv")
     if upload:
         try:
             waste=pd.read_csv(upload); errors=validate_waste(waste)
@@ -137,8 +150,8 @@ elif page == "Waste Analytics":
             else:
                 st.success("Waste records validated. These figures come only from the uploaded file.")
                 stats=summarize_waste(waste)
-                a,b,c,d=st.columns(4); a.metric("Prepared",f"{stats['prepared']:,.0f}"); b.metric("Sold",f"{stats['sold']:,.0f}"); c.metric("Wasted",f"{stats['wasted']:,.0f}"); d.metric("Waste rate",f"{stats['waste_rate']:.1%}")
-                st.plotly_chart(px.pie(names=["Sold","Wasted","Other prepared"],values=[stats['sold'],stats['wasted'],max(0,stats['prepared']-stats['sold']-stats['wasted'])],title="Uploaded waste record totals"),use_container_width=True)
+                a,b,c,d=st.columns(4); a.metric("Uploaded prepared",f"{stats['prepared']:,.0f}"); b.metric("Uploaded sold",f"{stats['sold']:,.0f}"); c.metric("Uploaded wasted",f"{stats['wasted']:,.0f}"); d.metric("Uploaded waste rate",f"{stats['waste_rate']:.1%}")
+                st.plotly_chart(px.pie(names=["Sold","Wasted","Other prepared"],values=[stats['sold'],stats['wasted'],max(0,stats['prepared']-stats['sold']-stats['wasted'])],title="Actual uploaded waste record totals"),use_container_width=True)
         except Exception as exc: st.error(f"Could not read waste CSV: {exc}")
 elif page == "Model Performance":
     st.header("Model Performance")
